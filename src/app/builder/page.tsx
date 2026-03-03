@@ -2,6 +2,7 @@
 
 import { useResume } from "@/context/ResumeContext";
 import ResumePreview from "@/components/ResumePreview";
+import ATSScorePanel from "@/components/ATSScorePanel";
 
 function SectionHeader({ title }: { title: string }) {
   return (
@@ -97,6 +98,7 @@ export default function BuilderPage() {
   const {
     resume,
     loadSample,
+    clearData,
     updatePersonalInfo,
     updateSummary,
     updateSkills,
@@ -130,6 +132,15 @@ export default function BuilderPage() {
             </svg>
             Load Sample Data
           </button>
+          <button
+            onClick={clearData}
+            className="ml-3 flex items-center gap-2 px-4 py-2 text-xs font-semibold border border-red-200 rounded-lg hover:bg-red-50 hover:border-red-400 text-red-600 transition-colors"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Clear All Data
+          </button>
         </div>
       </div>
 
@@ -137,7 +148,6 @@ export default function BuilderPage() {
       <div className="max-w-7xl mx-auto flex h-[calc(100vh-7rem)] overflow-hidden">
         {/* LEFT — Form */}
         <div className="w-[55%] overflow-y-auto px-6 py-6 space-y-6 border-r border-neutral-200 bg-white">
-
           {/* Personal Info */}
           <div>
             <SectionHeader title="Personal Info" />
@@ -302,13 +312,17 @@ export default function BuilderPage() {
           <div className="pb-10" />
         </div>
 
-        {/* RIGHT — Live Preview */}
+        {/* RIGHT — Live Preview + ATS Score */}
         <div className="w-[45%] overflow-y-auto bg-neutral-50">
           <div className="sticky top-0 bg-neutral-50 border-b border-neutral-200 px-6 py-3 flex items-center justify-between z-10">
             <span className="text-xs font-semibold text-neutral-400 uppercase tracking-widest">Live Preview</span>
             <span className="text-xs text-neutral-300">Updates as you type</span>
           </div>
-          <div className="p-8">
+          <div className="p-8 space-y-6">
+            {/* ATS Score Panel */}
+            <ATSScorePanel />
+            
+            {/* Resume Preview */}
             <div className="bg-white rounded-lg shadow-sm border border-neutral-100 p-8 min-h-[800px]">
               <ResumePreview />
             </div>

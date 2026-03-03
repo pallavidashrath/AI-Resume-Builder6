@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
 
 export interface EducationEntry {
   id: string;
@@ -46,6 +46,8 @@ export interface ResumeData {
   };
 }
 
+const LS_KEY = "resumeBuilderData";
+
 const SAMPLE_DATA: ResumeData = {
   personalInfo: {
     name: "Pallavi Dashrath",
@@ -54,7 +56,7 @@ const SAMPLE_DATA: ResumeData = {
     location: "Bangalore, India",
   },
   summary:
-    "Full-stack developer with 3+ years of experience building scalable web applications. Passionate about clean code, performance optimization, and user-centric design.",
+    "Full-stack developer with 3+ years of experience building scalable web applications. Passionate about clean code, performance optimization, and user-centric design. Delivered 10+ production features that improved user retention by 25%.",
   education: [
     {
       id: "edu-1",
@@ -84,7 +86,7 @@ const SAMPLE_DATA: ResumeData = {
       endDate: "Dec 2021",
       current: false,
       description:
-        "Developed reusable UI components using React and Tailwind CSS. Collaborated with design team on mobile-first pages.",
+        "Developed reusable UI components using React and Tailwind CSS. Improved page load speed by 30%.",
     },
   ],
   projects: [
@@ -92,11 +94,18 @@ const SAMPLE_DATA: ResumeData = {
       id: "proj-1",
       name: "AI Resume Builder",
       description:
-        "A full-stack resume builder with AI-powered content suggestions, live preview, and PDF export.",
+        "A full-stack resume builder with AI-powered content suggestions, live preview, and PDF export. Reduced resume creation time by 60%.",
       url: "https://github.com/pallavidashrath/AI-Resume-Builder",
     },
+    {
+      id: "proj-2",
+      name: "E-Commerce Dashboard",
+      description:
+        "Real-time analytics dashboard for 500+ products. Increased sales visibility by 45%.",
+      url: "https://github.com/pallavidashrath/ecommerce-dashboard",
+    },
   ],
-  skills: "React, Next.js, TypeScript, Node.js, PostgreSQL, Tailwind CSS, Git",
+  skills: "React, Next.js, TypeScript, Node.js, PostgreSQL, Tailwind CSS, Git, Docker",
   links: {
     github: "https://github.com/pallavidashrath",
     linkedin: "https://linkedin.com/in/pallavidashrath",
@@ -113,10 +122,32 @@ const EMPTY_DATA: ResumeData = {
   links: { github: "", linkedin: "" },
 };
 
+function loadFromLocalStorage(): ResumeData {
+  if (typeof window === "undefined") return EMPTY_DATA;
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return EMPTY_DATA;
+    const parsed = JSON.parse(raw) as ResumeData;
+    // Ensure all required keys exist (guard against partial stored data)
+    return {
+      personalInfo: { ...EMPTY_DATA.personalInfo, ...parsed.personalInfo },
+      summary: parsed.summary ?? "",
+      education: parsed.education ?? [],
+      experience: parsed.experience ?? [],
+      projects: parsed.projects ?? [],
+      skills: parsed.skills ?? "",
+      links: { ...EMPTY_DATA.links, ...parsed.links },
+    };
+  } catch {
+    return EMPTY_DATA;
+  }
+}
+
 interface ResumeContextType {
   resume: ResumeData;
   setResume: React.Dispatch<React.SetStateAction<ResumeData>>;
   loadSample: () => void;
+  clearData: () => void;
   updatePersonalInfo: (field: keyof ResumeData["personalInfo"], value: string) => void;
   updateSummary: (value: string) => void;
   updateSkills: (value: string) => void;
@@ -136,8 +167,30 @@ const ResumeContext = createContext<ResumeContextType | undefined>(undefined);
 
 export function ResumeProvider({ children }: { children: React.ReactNode }) {
   const [resume, setResume] = useState<ResumeData>(EMPTY_DATA);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Hydrate from localStorage once on client mount
+  useEffect(() => {
+    const stored = loadFromLocalStorage();
+    setResume(stored);
+    setHydrated(true);
+  }, []);
+
+  // Autosave to localStorage on every change (after hydration)
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(resume));
+    } catch {
+      // ignore quota errors
+    }
+  }, [resume, hydrated]);
 
   const loadSample = () => setResume(SAMPLE_DATA);
+  const clearData = () => {
+    setResume(EMPTY_DATA);
+    localStorage.removeItem(LS_KEY);
+  };
 
   const updatePersonalInfo = (field: keyof ResumeData["personalInfo"], value: string) => {
     setResume((prev) => ({ ...prev, personalInfo: { ...prev.personalInfo, [field]: value } }));
@@ -224,6 +277,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
         resume,
         setResume,
         loadSample,
+        clearData,
         updatePersonalInfo,
         updateSummary,
         updateSkills,
