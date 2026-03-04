@@ -28,6 +28,8 @@ export interface ProjectEntry {
   url: string;
 }
 
+export type TemplateType = "classic" | "modern" | "minimal";
+
 export interface ResumeData {
   personalInfo: {
     name: string;
@@ -44,9 +46,11 @@ export interface ResumeData {
     github: string;
     linkedin: string;
   };
+  template: TemplateType;
 }
 
 const LS_KEY = "resumeBuilderData";
+const LS_TEMPLATE_KEY = "resumeBuilderTemplate";
 
 const SAMPLE_DATA: ResumeData = {
   personalInfo: {
@@ -110,6 +114,7 @@ const SAMPLE_DATA: ResumeData = {
     github: "https://github.com/pallavidashrath",
     linkedin: "https://linkedin.com/in/pallavidashrath",
   },
+  template: "classic" as TemplateType,
 };
 
 const EMPTY_DATA: ResumeData = {
@@ -120,13 +125,22 @@ const EMPTY_DATA: ResumeData = {
   projects: [],
   skills: "",
   links: { github: "", linkedin: "" },
+  template: "classic" as TemplateType,
 };
 
 function loadFromLocalStorage(): ResumeData {
   if (typeof window === "undefined") return EMPTY_DATA;
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return EMPTY_DATA;
+    const templateRaw = localStorage.getItem(LS_TEMPLATE_KEY);
+    
+    // Load template from dedicated key or default to classic
+    let template: TemplateType = "classic";
+    if (templateRaw && ["classic", "modern", "minimal"].includes(templateRaw)) {
+      template = templateRaw as TemplateType;
+    }
+    
+    if (!raw) return { ...EMPTY_DATA, template };
     const parsed = JSON.parse(raw) as ResumeData;
     // Ensure all required keys exist (guard against partial stored data)
     return {
@@ -137,6 +151,7 @@ function loadFromLocalStorage(): ResumeData {
       projects: parsed.projects ?? [],
       skills: parsed.skills ?? "",
       links: { ...EMPTY_DATA.links, ...parsed.links },
+      template: template,
     };
   } catch {
     return EMPTY_DATA;
@@ -161,6 +176,7 @@ interface ResumeContextType {
   addProject: () => void;
   updateProject: (id: string, field: keyof ProjectEntry, value: string) => void;
   removeProject: (id: string) => void;
+  updateTemplate: (template: TemplateType) => void;
 }
 
 const ResumeContext = createContext<ResumeContextType | undefined>(undefined);
@@ -271,6 +287,11 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
     setResume((prev) => ({ ...prev, projects: prev.projects.filter((p) => p.id !== id) }));
   };
 
+  const updateTemplate = (template: TemplateType) => {
+    localStorage.setItem(LS_TEMPLATE_KEY, template);
+    setResume((prev) => ({ ...prev, template }));
+  };
+
   return (
     <ResumeContext.Provider
       value={{
@@ -291,6 +312,7 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
         addProject,
         updateProject,
         removeProject,
+        updateTemplate,
       }}
     >
       {children}

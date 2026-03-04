@@ -5,7 +5,7 @@ import { computeATSScore } from "@/utils/atsScoring";
 
 export default function ATSScorePanel() {
   const { resume } = useResume();
-  const { score, suggestions } = computeATSScore(resume);
+  const { score, suggestions, improvements } = computeATSScore(resume);
 
   // Determine color based on score
   const getColor = (score: number) => {
@@ -62,6 +62,22 @@ export default function ATSScorePanel() {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {/* Top 3 Improvements */}
+      {improvements.length > 0 && (
+        <div className="mt-4 pt-3 border-t border-neutral-200">
+          <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+            Top 3 Improvements
+          </p>
+          <ol className="space-y-2 list-decimal list-inside">
+            {improvements.map((improvement, index) => (
+              <li key={index} className="text-xs text-neutral-700 leading-relaxed pl-1">
+                {improvement}
+              </li>
+            ))}
+          </ol>
         </div>
       )}
     </div>

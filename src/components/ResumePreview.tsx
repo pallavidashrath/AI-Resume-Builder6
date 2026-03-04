@@ -1,10 +1,14 @@
 "use client";
 
 import { useResume } from "@/context/ResumeContext";
+import { TEMPLATE_STYLES } from "@/utils/templateConfig";
 
 export default function ResumePreview() {
   const { resume } = useResume();
-  const { personalInfo, summary, education, experience, projects, skills, links } = resume;
+  const { personalInfo, summary, education, experience, projects, skills, links, template } = resume;
+  
+  // Get template styles
+  const templateStyles = TEMPLATE_STYLES[template];
 
   const hasAnyContent =
     personalInfo.name ||
@@ -31,10 +35,10 @@ export default function ResumePreview() {
   const skillList = skills ? skills.split(",").map((s) => s.trim()).filter(Boolean) : [];
 
   return (
-    <div className="font-serif text-neutral-900 text-sm leading-relaxed">
+    <div className={templateStyles.container}>
       {/* Header */}
       {(personalInfo.name || personalInfo.email || personalInfo.phone || personalInfo.location) && (
-        <div className="mb-5 pb-4 border-b border-neutral-300">
+        <div className={templateStyles.header}>
           {personalInfo.name && (
             <h1 className="text-2xl font-bold tracking-tight text-neutral-900 mb-1">
               {personalInfo.name}
@@ -57,7 +61,7 @@ export default function ResumePreview() {
       {/* Summary */}
       {summary && (
         <section className="mb-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+          <h2 className={templateStyles.sectionTitle}>
             Summary
           </h2>
           <p className="text-xs text-neutral-700 leading-relaxed">{summary}</p>
@@ -67,12 +71,12 @@ export default function ResumePreview() {
       {/* Experience */}
       {experience.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-3">
+          <h2 className={templateStyles.sectionTitle}>
             Experience
           </h2>
           <div className="space-y-4">
             {experience.map((exp) => (
-              <div key={exp.id}>
+              <div key={exp.id} className={templateStyles.entry}>
                 <div className="flex justify-between items-start">
                   <div>
                     {exp.role && <p className="font-semibold text-xs text-neutral-900">{exp.role}</p>}
@@ -95,7 +99,7 @@ export default function ResumePreview() {
       {/* Education */}
       {education.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-3">
+          <h2 className={templateStyles.sectionTitle}>
             Education
           </h2>
           <div className="space-y-3">
@@ -121,7 +125,7 @@ export default function ResumePreview() {
       {/* Projects */}
       {projects.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-3">
+          <h2 className={templateStyles.sectionTitle}>
             Projects
           </h2>
           <div className="space-y-3">
@@ -147,14 +151,14 @@ export default function ResumePreview() {
       {/* Skills */}
       {skillList.length > 0 && (
         <section className="mb-5">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+          <h2 className={templateStyles.sectionTitle}>
             Skills
           </h2>
           <div className="flex flex-wrap gap-1.5">
             {skillList.map((skill, i) => (
               <span
                 key={i}
-                className="px-2 py-0.5 bg-neutral-100 text-neutral-700 text-xs rounded border border-neutral-200"
+                className={templateStyles.skillBadge}
               >
                 {skill}
               </span>

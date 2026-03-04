@@ -3,6 +3,7 @@ import { ResumeData } from "@/context/ResumeContext";
 export interface ATSScoreResult {
   score: number; // 0-100
   suggestions: string[]; // max 3 suggestions
+  improvements: string[]; // Top 3 improvements
 }
 
 /**
@@ -11,6 +12,7 @@ export interface ATSScoreResult {
 export function computeATSScore(resume: ResumeData): ATSScoreResult {
   let score = 0;
   const suggestions: string[] = [];
+  const improvements: string[] = [];
 
   // +15 if summary length is 40–120 words
   const wordCount = resume.summary.trim().split(/\s+/).filter(Boolean).length;
@@ -18,6 +20,7 @@ export function computeATSScore(resume: ResumeData): ATSScoreResult {
     score += 15;
   } else if (wordCount < 40) {
     suggestions.push("Write a stronger summary (40–120 words).");
+    improvements.push("Expand your summary to at least 40 words with strong impact statements.");
   } else {
     suggestions.push("Shorten your summary to 40–120 words.");
   }
@@ -27,6 +30,9 @@ export function computeATSScore(resume: ResumeData): ATSScoreResult {
     score += 10;
   } else {
     suggestions.push("Add at least 2 projects.");
+    if (resume.projects.length < 2) {
+      improvements.push(`Add more projects (target 2+, currently ${resume.projects.length}).`);
+    }
   }
 
   // +10 if at least 1 experience entry
@@ -34,6 +40,7 @@ export function computeATSScore(resume: ResumeData): ATSScoreResult {
     score += 10;
   } else {
     suggestions.push("Add at least 1 work experience entry.");
+    improvements.push("Add internship or project work to demonstrate practical skills.");
   }
 
   // +10 if skills list has ≥ 8 items
@@ -42,6 +49,7 @@ export function computeATSScore(resume: ResumeData): ATSScoreResult {
     score += 10;
   } else {
     suggestions.push(`Add more skills (target 8+, currently ${skillList.length}).`);
+    improvements.push(`Expand your skills section (add relevant technologies and tools).`);
   }
 
   // +10 if GitHub or LinkedIn link exists
@@ -59,6 +67,7 @@ export function computeATSScore(resume: ResumeData): ATSScoreResult {
     score += 15;
   } else {
     suggestions.push("Add measurable impact (numbers like %, $, X) in bullets.");
+    improvements.push("Add quantifiable achievements with numbers (%, $, users impacted, etc.).");
   }
 
   // +10 if education section has complete fields
@@ -74,9 +83,10 @@ export function computeATSScore(resume: ResumeData): ATSScoreResult {
   // Cap at 100
   score = Math.min(score, 100);
 
-  // Return max 3 suggestions
+  // Return max 3 suggestions and top 3 improvements
   return {
     score,
     suggestions: suggestions.slice(0, 3),
+    improvements: improvements.slice(0, 3),
   };
 }

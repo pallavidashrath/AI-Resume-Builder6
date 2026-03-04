@@ -3,6 +3,8 @@
 import { useResume } from "@/context/ResumeContext";
 import ResumePreview from "@/components/ResumePreview";
 import ATSScorePanel from "@/components/ATSScorePanel";
+import { TemplateType } from "@/context/ResumeContext";
+import { analyzeBullets } from "@/utils/bulletDiscipline";
 
 function SectionHeader({ title }: { title: string }) {
   return (
@@ -66,6 +68,29 @@ function TextAreaField({
   );
 }
 
+function BulletGuidance({ description }: { description: string }) {
+  const guidance = analyzeBullets(description);
+  
+  if (guidance.length === 0) return null;
+  
+  // Filter only guidance with suggestions
+  const validGuidance = guidance.filter(g => g.suggestions.length > 0);
+  if (validGuidance.length === 0) return null;
+  
+  return (
+    <div className="mt-2 space-y-1">
+      {validGuidance.map((g, idx) => (
+        <div key={idx} className="flex items-start gap-1.5 text-xs text-amber-600 bg-amber-50 border border-amber-200 px-2 py-1.5 rounded">
+          <svg className="w-3 h-3 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+          </svg>
+          <span>{g.suggestions.join(" ")}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
@@ -112,7 +137,22 @@ export default function BuilderPage() {
     addProject,
     updateProject,
     removeProject,
+    updateTemplate,
   } = useResume();
+
+  // Template tab button component
+  const TemplateTab = ({ template, label }: { template: TemplateType; label: string }) => (
+    <button
+      onClick={() => updateTemplate(template)}
+      className={`px-4 py-2 text-xs font-medium rounded-md transition-colors ${
+        resume.template === template
+          ? "bg-neutral-900 text-white"
+          : "bg-white text-neutral-600 border border-neutral-200 hover:border-neutral-400"
+      }`}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div className="min-h-screen bg-neutral-50 pt-14">
@@ -246,6 +286,7 @@ export default function BuilderPage() {
                         placeholder="Describe your responsibilities and key achievements..."
                         rows={3}
                       />
+                      <BulletGuidance description={exp.description} />
                     </div>
                   </div>
                 </div>
@@ -277,6 +318,7 @@ export default function BuilderPage() {
                         placeholder="What did you build and what impact did it have?"
                         rows={2}
                       />
+                      <BulletGuidance description={proj.description} />
                     </div>
                   </div>
                 </div>
@@ -314,9 +356,17 @@ export default function BuilderPage() {
 
         {/* RIGHT — Live Preview + ATS Score */}
         <div className="w-[45%] overflow-y-auto bg-neutral-50">
-          <div className="sticky top-0 bg-neutral-50 border-b border-neutral-200 px-6 py-3 flex items-center justify-between z-10">
-            <span className="text-xs font-semibold text-neutral-400 uppercase tracking-widest">Live Preview</span>
-            <span className="text-xs text-neutral-300">Updates as you type</span>
+          <div className="sticky top-0 bg-neutral-50 border-b border-neutral-200 px-6 py-3 z-10">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-semibold text-neutral-400 uppercase tracking-widest">Live Preview</span>
+              <span className="text-xs text-neutral-300">Updates as you type</span>
+            </div>
+            {/* Template Selector */}
+            <div className="flex gap-2 mt-2">
+              <TemplateTab template="classic" label="Classic" />
+              <TemplateTab template="modern" label="Modern" />
+              <TemplateTab template="minimal" label="Minimal" />
+            </div>
           </div>
           <div className="p-8 space-y-6">
             {/* ATS Score Panel */}
