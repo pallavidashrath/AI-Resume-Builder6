@@ -44,7 +44,11 @@ export function computeATSScore(resume: ResumeData): ATSScoreResult {
   }
 
   // +10 if skills list has ≥ 8 items
-  const skillList = resume.skills.split(",").map((s) => s.trim()).filter(Boolean);
+  const skillList = [
+    ...resume.skills.technical,
+    ...resume.skills.soft,
+    ...resume.skills.tools
+  ];
   if (skillList.length >= 8) {
     score += 10;
   } else {

@@ -81,8 +81,9 @@ export function generatePlainText(resume: ResumeData): string {
     lines.push("");
     lines.push("PROJECTS");
     resume.projects.forEach(proj => {
-      let projLine = proj.name;
-      if (proj.url) projLine += ` — ${proj.url.replace("https://", "")}`;
+      let projLine = proj.title;
+      if (proj.liveUrl) projLine += ` — Live: ${proj.liveUrl.replace("https://", "")}`;
+      if (proj.githubUrl) projLine += ` — GitHub: ${proj.githubUrl.replace("https://", "")}`;
       lines.push(projLine);
       
       if (proj.description) {
@@ -91,17 +92,23 @@ export function generatePlainText(resume: ResumeData): string {
           lines.push(`  • ${bullet.trim()}`);
         });
       }
+      
+      if (proj.techStack && proj.techStack.length > 0) {
+        lines.push(`  Tech: ${proj.techStack.join(", ")}`);
+      }
     });
   }
 
   // Skills
-  if (resume.skills) {
-    const skillList = resume.skills.split(",").map(s => s.trim()).filter(Boolean);
-    if (skillList.length > 0) {
-      lines.push("");
-      lines.push("SKILLS");
-      lines.push(skillList.join(", "));
-    }
+  const allSkills = [
+    ...resume.skills.technical,
+    ...resume.skills.soft,
+    ...resume.skills.tools
+  ];
+  if (allSkills.length > 0) {
+    lines.push("");
+    lines.push("SKILLS");
+    lines.push(allSkills.join(", "));
   }
 
   return lines.join("\n");

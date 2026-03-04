@@ -23,9 +23,11 @@ export interface ExperienceEntry {
 
 export interface ProjectEntry {
   id: string;
-  name: string;
+  title: string;
   description: string;
-  url: string;
+  techStack: string[];
+  liveUrl?: string;
+  githubUrl?: string;
 }
 
 export type TemplateType = "classic" | "modern" | "minimal";
@@ -41,7 +43,11 @@ export interface ResumeData {
   education: EducationEntry[];
   experience: ExperienceEntry[];
   projects: ProjectEntry[];
-  skills: string;
+  skills: {
+    technical: string[];
+    soft: string[];
+    tools: string[];
+  };
   links: {
     github: string;
     linkedin: string;
@@ -96,20 +102,28 @@ const SAMPLE_DATA: ResumeData = {
   projects: [
     {
       id: "proj-1",
-      name: "AI Resume Builder",
+      title: "AI Resume Builder",
       description:
         "A full-stack resume builder with AI-powered content suggestions, live preview, and PDF export. Reduced resume creation time by 60%.",
-      url: "https://github.com/pallavidashrath/AI-Resume-Builder",
+      techStack: ["React", "TypeScript", "Node.js"],
+      liveUrl: "",
+      githubUrl: "https://github.com/pallavidashrath/AI-Resume-Builder",
     },
     {
       id: "proj-2",
-      name: "E-Commerce Dashboard",
+      title: "E-Commerce Dashboard",
       description:
         "Real-time analytics dashboard for 500+ products. Increased sales visibility by 45%.",
-      url: "https://github.com/pallavidashrath/ecommerce-dashboard",
+      techStack: ["Next.js", "PostgreSQL", "TailwindCSS"],
+      liveUrl: "",
+      githubUrl: "https://github.com/pallavidashrath/ecommerce-dashboard",
     },
   ],
-  skills: "React, Next.js, TypeScript, Node.js, PostgreSQL, Tailwind CSS, Git, Docker",
+  skills: {
+    technical: ["React", "TypeScript", "Node.js", "PostgreSQL"],
+    soft: ["Communication", "Problem Solving"],
+    tools: ["Git", "Docker", "AWS"]
+  },
   links: {
     github: "https://github.com/pallavidashrath",
     linkedin: "https://linkedin.com/in/pallavidashrath",
@@ -123,7 +137,11 @@ const EMPTY_DATA: ResumeData = {
   education: [],
   experience: [],
   projects: [],
-  skills: "",
+  skills: {
+    technical: [],
+    soft: [],
+    tools: []
+  },
   links: { github: "", linkedin: "" },
   template: "classic" as TemplateType,
 };
@@ -141,15 +159,58 @@ function loadFromLocalStorage(): ResumeData {
     }
     
     if (!raw) return { ...EMPTY_DATA, template };
-    const parsed = JSON.parse(raw) as ResumeData;
+    const parsed = JSON.parse(raw) as any;
+    
+    // Migration: Handle old skills structure (string -> categorized object)
+    let skillsData = { technical: [], soft: [], tools: [] };
+    if (parsed.skills) {
+      if (typeof parsed.skills === "string") {
+        // Old format: comma-separated string
+        const skillArray = parsed.skills.split(",").map((s: string) => s.trim()).filter(Boolean);
+        skillsData = {
+          technical: skillArray,
+          soft: [],
+          tools: []
+        };
+      } else if (typeof parsed.skills === "object" && parsed.skills !== null) {
+        // New format: categorized object
+        skillsData = {
+          technical: parsed.skills.technical || [],
+          soft: parsed.skills.soft || [],
+          tools: parsed.skills.tools || []
+        };
+      }
+    }
+    
+    // Migration: Handle old project structure (name/url -> title/techStack/liveUrl/githubUrl)
+    const projectsData = (parsed.projects || []).map((proj: any) => {
+      if (proj.name && !proj.title) {
+        // Old format migration
+        return {
+          ...proj,
+          title: proj.name || "",
+          techStack: proj.techStack || [],
+          liveUrl: proj.url || proj.liveUrl || "",
+          githubUrl: proj.githubUrl || ""
+        };
+      }
+      return {
+        ...proj,
+        title: proj.title || "",
+        techStack: proj.techStack || [],
+        liveUrl: proj.liveUrl || "",
+        githubUrl: proj.githubUrl || ""
+      };
+    });
+    
     // Ensure all required keys exist (guard against partial stored data)
     return {
       personalInfo: { ...EMPTY_DATA.personalInfo, ...parsed.personalInfo },
       summary: parsed.summary ?? "",
       education: parsed.education ?? [],
       experience: parsed.experience ?? [],
-      projects: parsed.projects ?? [],
-      skills: parsed.skills ?? "",
+      projects: projectsData,
+      skills: skillsData,
       links: { ...EMPTY_DATA.links, ...parsed.links },
       template: template,
     };
@@ -165,7 +226,8 @@ interface ResumeContextType {
   clearData: () => void;
   updatePersonalInfo: (field: keyof ResumeData["personalInfo"], value: string) => void;
   updateSummary: (value: string) => void;
-  updateSkills: (value: string) => void;
+  addSkill: (category: keyof ResumeData["skills"], skill: string) => void;
+  removeSkill: (category: keyof ResumeData["skills"], skill: string) => void;
   updateLinks: (field: keyof ResumeData["links"], value: string) => void;
   addEducation: () => void;
   updateEducation: (id: string, field: keyof EducationEntry, value: string) => void;
@@ -174,7 +236,7 @@ interface ResumeContextType {
   updateExperience: (id: string, field: keyof ExperienceEntry, value: string | boolean) => void;
   removeExperience: (id: string) => void;
   addProject: () => void;
-  updateProject: (id: string, field: keyof ProjectEntry, value: string) => void;
+  updateProject: (id: string, field: keyof ProjectEntry, value: string | string[]) => void;
   removeProject: (id: string) => void;
   updateTemplate: (template: TemplateType) => void;
 }
@@ -213,7 +275,26 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateSummary = (value: string) => setResume((prev) => ({ ...prev, summary: value }));
-  const updateSkills = (value: string) => setResume((prev) => ({ ...prev, skills: value }));
+  
+  const addSkill = (category: keyof ResumeData["skills"], skill: string) => {
+    setResume((prev) => ({
+      ...prev,
+      skills: {
+        ...prev.skills,
+        [category]: [...prev.skills[category], skill]
+      }
+    }));
+  };
+  
+  const removeSkill = (category: keyof ResumeData["skills"], skill: string) => {
+    setResume((prev) => ({
+      ...prev,
+      skills: {
+        ...prev.skills,
+        [category]: prev.skills[category].filter(s => s !== skill)
+      }
+    }));
+  };
 
   const updateLinks = (field: keyof ResumeData["links"], value: string) => {
     setResume((prev) => ({ ...prev, links: { ...prev.links, [field]: value } }));
@@ -269,14 +350,16 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
   const addProject = () => {
     const newEntry: ProjectEntry = {
       id: `proj-${Date.now()}`,
-      name: "",
+      title: "",
       description: "",
-      url: "",
+      techStack: [],
+      liveUrl: "",
+      githubUrl: "",
     };
     setResume((prev) => ({ ...prev, projects: [...prev.projects, newEntry] }));
   };
 
-  const updateProject = (id: string, field: keyof ProjectEntry, value: string) => {
+  const updateProject = (id: string, field: keyof ProjectEntry, value: string | string[]) => {
     setResume((prev) => ({
       ...prev,
       projects: prev.projects.map((p) => (p.id === id ? { ...p, [field]: value } : p)),
@@ -301,7 +384,8 @@ export function ResumeProvider({ children }: { children: React.ReactNode }) {
         clearData,
         updatePersonalInfo,
         updateSummary,
-        updateSkills,
+        addSkill,
+        removeSkill,
         updateLinks,
         addEducation,
         updateEducation,
